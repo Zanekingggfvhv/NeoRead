@@ -1,0 +1,48 @@
+/* Android WebView: keep the desktop layout usable on a phone-sized screen. */
+html.android-host,
+html[data-platform="android"] {
+  --android-safe-top: env(safe-area-inset-top, 0px);
+  --android-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html.android-host body,
+html[data-platform="android"] body {
+  padding-top: var(--android-safe-top);
+  padding-bottom: var(--android-safe-bottom);
+}
+
+html.android-host .app,
+html[data-platform="android"] .app {
+  height: calc(100dvh - var(--android-safe-top) - var(--android-safe-bottom));
+}
+
+html.android-host .document-tabbar,
+html.android-host .document-tabs-scroll,
+html[data-platform="android"] .document-tabbar,
+html[data-platform="android"] .document-tabs-scroll {
+  -webkit-app-region: no-drag;
+}
+
+@media (max-width: 720px) {
+  html.android-host .library-sidebar,
+  html.android-host .library-sidebar-resizer,
+  html[data-platform="android"] .library-sidebar,
+  html[data-platform="android"] .library-sidebar-resizer {
+    display: none;
+  }
+
+  html.android-host .neoread-sidebar,
+  html[data-platform="android"] .neoread-sidebar {
+    min-width: 0;
+  }
+
+  html.android-host .neoread-panels,
+  html[data-platform="android"] .neoread-panels {
+    padding-inline: 4px;
+  }
+
+  html.android-host .toolbar-actions,
+  html[data-platform="android"] .toolbar-actions {
+    gap: 0;
+  }
+}

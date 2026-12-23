@@ -15,6 +15,8 @@ export function openExternalLink(url: string, failureMessage?: string) {
     void window.neoreadDesktop
       .openExternal(url)
       .catch((e) => toast.error(failureMessage ?? e.message));
+  else if (window.neoreadAndroid?.openExternal)
+    window.neoreadAndroid.openExternal(url);
   else window.open(url, "_blank", "noopener,noreferrer");
 }
 
