@@ -42,3 +42,5 @@ adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk
 3. 用带 token 的本地地址打开 WebView
 
 不需要桌面端，也不需要电脑上的 `17840` 端口。导入 EPUB / PDF 使用系统文件选择器，不申请广泛存储权限。
+
+手机上默认单栏阅读。目录、助手和阅读外观从底部工具条打开，以全宽抽屉覆盖正文。设置里的本地 PaddleOCR 模型下载在 Android 上不可用，请使用带文字层的 PDF 或已配置的 AI API。

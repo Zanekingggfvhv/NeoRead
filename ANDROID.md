@@ -99,13 +99,16 @@ NeoRead 是本地优先的 EPUB / PDF 阅读器，桌面形态为：
 - 无 processor 时用 PDF 文字层生成段落块
 - 返回键、深色模式、安全区、分享 / 打开 PDF 与 EPUB
 - 桌面构建路径不启用文字层回退，除非设置 `NEOREAD_PDF_TEXT_FALLBACK=1`
+- 手机单栏阅读：目录、助手、阅读外观以抽屉打开；底部工具条提供返回、翻页、缩放和设置
+- 书卡和论文卡片提供可点按的更多操作，不依赖悬停或右键
+- 设置中隐藏 Android 不可用的本机 Zotero / EndNote 迁移，并拦截桌面 PaddleOCR 模型下载
 
 已知限制：
 
 - 没有桌面版面识别、图表裁剪和本地 OCR。扫描件如果没有文字层，只能看原页，不能选出文字。
 - 没有打包 Node Pi worker，因此不能在应用内走 ChatGPT / Claude / Kimi 账号登录。请在设置里填写 OpenAI / Anthropic / Gemini 等 API。
 - Word / WPS 插件、浏览器 Connector、Zotero / EndNote 本机库扫描、自动更新、`neoread` 命令行安装不可用。
-- 阅读器仍是桌面三栏布局。窄屏会隐藏书库侧栏，目录和助手面板需要手动开关。
+- 本地 PaddleOCR / ONNX 模型仅桌面版可用。Android 设置页会说明这一点，服务端也会拒绝下载，避免占用存储。扫描件若没有文字层，只能看原页。
 - `neoread://` 深链目前只会打开应用，不会自动跳到对应批注。
 - 当前提供 debug APK，使用 Android 默认 debug 签名，便于安装测试。
 
@@ -137,13 +140,14 @@ go test ./internal/neoread -run 'TestPDFTextFallback|TestRunLayoutUsesTextFallba
 4. 给 EPUB 或 PDF 添加批注和笔记，杀掉应用后重进，确认还在。
 5. 如已配置 API 密钥，对 EPUB 章节或 PDF 正文发起翻译 / 提问。
 6. 切换系统深色模式，确认界面和状态栏可读。
-7. 用返回键从阅读页回到书库，再按返回键把应用放到后台。
+7. 用返回键依次关闭设置、抽屉和阅读页，回到书库后再按返回键把应用放到后台。
 8. 从系统文件管理器分享一份 PDF 到 NeoRead，确认能导入。
+9. 打开设置中的文字识别，确认没有 PaddleOCR 下载按钮，并看到 Android 暂不支持的说明。
+10. 在阅读页确认左右面板默认关闭；打开目录或助手后，点遮罩或关闭按钮能回到正文。书卡上的更多操作无需长按即可点到。
 
 ## 6. 后续迭代
 
 - 用 Android PDFium 或 PDF.js 页面图补页面渲染给 Agent
 - 接入 ONNX Runtime Mobile 或系统 OCR，恢复扫描件文字
 - 把 Pi worker 换成纯 API 会话，或评估 Android 上的 JS 运行时
-- 为手机做单栏阅读和底部工具条
 - 补齐 `neoread://` 深链和正式签名发布
