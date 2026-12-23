@@ -50,7 +50,7 @@ build_abi() {
       if [[ -z "$NDK_BIN" || ! -x "$NDK_BIN/x86_64-linux-android26-clang" ]]; then
         echo "android/amd64 needs the Android NDK clang toolchain" >&2
         exit 1
-      }
+      fi
       CC="$NDK_BIN/x86_64-linux-android26-clang" CGO_ENABLED=1 GOOS=android GOARCH=amd64 \
         go build -trimpath -ldflags="$LDFLAGS" -o "$outdir/libneoread_server.so" ./cmd/neoread-server
     else
