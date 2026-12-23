@@ -222,6 +222,31 @@ func TestOCRDownloadOnlyStartsOnceAndJoinsOnClose(t *testing.T) {
 	}
 }
 
+func TestOCRDownloadRejectedWhenRuntimeUnsupported(t *testing.T) {
+	t.Setenv("NEOREAD_OCR", "0")
+	s := ocrFixture(t)
+	if ocrRuntimeSupported() {
+		t.Fatal("NEOREAD_OCR=0 should disable desktop OCR models")
+	}
+	out := request(t, s, "POST", "/api/ocr", strings.NewReader(`{"action":"download"}`))
+	if out.Code != 409 {
+		t.Fatalf("download = %d %s", out.Code, out.Body)
+	}
+	if _, err := os.Stat(s.ocrModelDir()); !os.IsNotExist(err) {
+		t.Fatalf("rejected download wrote models: %v", err)
+	}
+	if _, err := os.Stat(s.ocrModelDir() + ".download"); !os.IsNotExist(err) {
+		t.Fatalf("rejected download left staging files: %v", err)
+	}
+	if out := request(t, s, "POST", "/api/ocr", strings.NewReader(`{"action":"use-paddle"}`)); out.Code != 409 {
+		t.Fatalf("use-paddle = %d %s", out.Code, out.Body)
+	}
+	status := readOCRResponse(t, s, "GET", "")
+	if status.ModelState != "missing" {
+		t.Fatalf("status after reject %+v", status)
+	}
+}
+
 // Re-exec the test binary as a portable subprocess with a strictly small
 // mock of the layout worker's stdout protocol. No PDF text is logged.
 func init() {

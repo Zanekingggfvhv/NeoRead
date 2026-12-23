@@ -47,6 +47,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  delete window.neoreadAndroid;
 });
 
 it("asks Windows users to download the model, without an engine choice", async () => {
@@ -77,4 +78,21 @@ it("offers a retry after a failed download", async () => {
   await render(status({ modelState: "failed" }));
   expect(host.textContent).toContain("下载失败");
   expect(button("重试")).toBeDefined();
+});
+
+it("hides the desktop PaddleOCR download on Android", async () => {
+  window.neoreadAndroid = { platform: "android" };
+  try {
+    await render(status());
+    expect(host.textContent).toContain("Android 暂不支持");
+    expect(host.textContent).toContain("带文字层的 PDF");
+    expect(
+      [...host.querySelectorAll("button")].some((b) =>
+        b.textContent?.includes("下载"),
+      ),
+    ).toBe(false);
+    expect(updateOCR).not.toHaveBeenCalled();
+  } finally {
+    delete window.neoreadAndroid;
+  }
 });

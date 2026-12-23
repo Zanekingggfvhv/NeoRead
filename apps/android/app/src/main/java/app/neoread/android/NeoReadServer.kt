@@ -50,6 +50,7 @@ object NeoReadServer {
         env["HOME"] = appContext.filesDir.absolutePath
         env["TMPDIR"] = appContext.cacheDir.absolutePath
         env["NEOREAD_PDF_TEXT_FALLBACK"] = "1"
+        env["NEOREAD_OCR"] = "0"
         env["NEOREAD_DOCUMENTS_DIRECTORY"] = appContext.filesDir.absolutePath
         env.remove("NEOREAD_NODE")
         env.remove("NEOREAD_PROCESSOR")

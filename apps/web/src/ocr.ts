@@ -5,6 +5,12 @@ import { toast } from "sonner";
 import { create } from "zustand";
 import { reparseDocument } from "./reparse-document";
 import { useReaderStore } from "./store";
+import { isAndroidHost } from "./android-host";
+
+/** Desktop PaddleOCR models cannot run without the Node processor. */
+export function ocrRuntimeSupported() {
+  return !isAndroidHost();
+}
 
 /** A document whose parse found scanned pages. */
 export interface ScanDocument {
@@ -49,6 +55,10 @@ export const modelSize = (status: OCRStatus) =>
   status.totalBytes > 0 ? `${megabytes(status.totalBytes)} MB` : t("约 90 MB");
 
 function scanDescription(status: OCRStatus) {
+  if (!ocrRuntimeSupported())
+    return t(
+      "这些页面没有可选中的文字。Android 暂不支持本地 PaddleOCR，可阅读带文字层的 PDF，或配置 AI API。",
+    );
   if (status.engine === "system")
     return status.modelState === "downloading"
       ? t("当前使用系统文字识别，PaddleOCR 模型正在下载。")
@@ -235,6 +245,12 @@ export function refreshOCR(force = false): Promise<void> {
 export type OCRUserAction = Exclude<OCRAction["action"], "dismiss">;
 
 export async function runOCRAction(action: OCRUserAction) {
+  if (!ocrRuntimeSupported()) {
+    toast.error(
+      t("本地 PaddleOCR 仅桌面版可用，Android 暂不支持下载或启用该模型。"),
+    );
+    return;
+  }
   try {
     const previous = useOCRStore.getState().status;
     apply(await api.updateOCR({ action }));

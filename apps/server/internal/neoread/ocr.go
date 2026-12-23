@@ -8,7 +8,22 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
+
+// ocrRuntimeSupported reports whether this process can install and run the
+// desktop PaddleOCR / ONNX models. Android ships without the Node processor,
+// so downloading those models would only waste storage.
+func ocrRuntimeSupported() bool {
+	if runtime.GOOS == "android" {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("NEOREAD_OCR"))) {
+	case "0", "false", "off", "no":
+		return false
+	}
+	return true
+}
 
 type ocrNotice struct {
 	DocumentID string `json:"documentId"`
@@ -144,6 +159,10 @@ func (s *Server) applyOCRAction(action, documentID, requestID string) (ocrStatus
 	var err error
 	switch action {
 	case "download":
+		if !ocrRuntimeSupported() {
+			s.diagnosticEvent(slog.LevelInfo, "ocr.download.rejected", "requestId", requestID, "reason", "unsupported_platform")
+			return ocrStatus{}, 409, "当前设备不支持下载本地 PaddleOCR 模型"
+		}
 		if s.ocrDownload.closed {
 			return ocrStatus{}, 503, "NeoRead 正在关闭"
 		}
@@ -152,6 +171,10 @@ func (s *Server) applyOCRAction(action, documentID, requestID string) (ocrStatus
 		}
 	case "use-system", "use-paddle":
 		engine := action[4:]
+		if engine == "paddle" && !ocrRuntimeSupported() {
+			s.diagnosticEvent(slog.LevelInfo, "ocr.engine.rejected", "requestId", requestID, "reason", "unsupported_platform")
+			return ocrStatus{}, 409, "当前设备不支持本地 PaddleOCR"
+		}
 		if (engine == "system" && !systemOCRAvailable()) ||
 			(engine == "paddle" && (s.ocrDownload.done != nil || !ocrModelReady(dir))) {
 			return ocrStatus{}, 409, "所选 OCR 引擎尚未就绪"

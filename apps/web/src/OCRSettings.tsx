@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger } from "@neoread/ui/components/tabs";
 import {
   megabytes,
   modelSize,
+  ocrRuntimeSupported,
   refreshOCR,
   runOCRAction,
   useOCRStore,
@@ -31,6 +32,30 @@ export function OCRSettings({ open }: { open: boolean }) {
     status && status.totalBytes > 0
       ? Math.min(100, (status.downloadedBytes / status.totalBytes) * 100)
       : null;
+  if (!ocrRuntimeSupported()) {
+    return (
+      <section
+        id="settings-ocr"
+        tabIndex={-1}
+        className="space-y-3 outline-none"
+        data-settings-block
+      >
+        <div className="min-w-0">
+          <h4 id="ocr-label" className="text-sm">
+            {t("文字识别")}
+          </h4>
+          <p
+            id="ocr-description"
+            className="text-xs leading-5 text-muted-foreground"
+          >
+            {t(
+              "本地 PaddleOCR / ONNX 模型仅桌面版可用，Android 暂不支持。请阅读带文字层的 PDF，或在设置中配置 AI API 进行翻译和提问。",
+            )}
+          </p>
+        </div>
+      </section>
+    );
+  }
   return (
     <section
       id="settings-ocr"
