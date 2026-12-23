@@ -20,3 +20,14 @@ release/
 /.agents/skills/release/*
 !/.agents/skills/release/SKILL.md
 docs/MAKE.epub
+
+apps/android/.gradle/
+apps/android/.kotlin/
+apps/android/build/
+apps/android/app/build/
+apps/android/local.properties
+apps/android/app/src/main/assets/web/
+apps/android/app/src/main/jniLibs/
+*.apk
+*.ap_
+*.aab
