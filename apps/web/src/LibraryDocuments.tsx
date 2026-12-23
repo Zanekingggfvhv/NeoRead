@@ -8,6 +8,7 @@ import {
   CheckSquare,
   Trash2,
   Check,
+  MoreHorizontal,
 } from "lucide-react";
 import type { Document, LibraryMode, Processing } from "@neoread/core";
 import { api } from "@neoread/api";
@@ -20,6 +21,11 @@ import {
   ContextMenuContent,
   ContextMenuItem,
 } from "@neoread/ui/components/context-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@neoread/ui/components/dropdown-menu";
 import { CoverOverview, useOverviewJobs } from "./DocumentOverview";
 import { CoverProcessing } from "./ProcessingStatus";
 import { toggleDocumentSelection, trashWithUndo } from "./library-actions";
@@ -354,6 +360,36 @@ export function LibraryDocuments({
                   </div>
                   <div className="cover-decoration" />
                 </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        size="icon-sm"
+                        variant="secondary"
+                        className="book-card-more"
+                        data-document-action
+                        aria-label={t("{{title}} 的更多操作", {
+                          title: doc.title,
+                        })}
+                      />
+                    }
+                  >
+                    <MoreHorizontal />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52">
+                    <BookMenuItems
+                      kind="dropdown"
+                      doc={doc}
+                      actions={{
+                        overview: onOverview,
+                        usage: onUsage,
+                        move: onMove,
+                        export: (item) => setExportDocuments([item]),
+                        trash: (d) => void trash([d.id]),
+                      }}
+                    />
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 {overviewJobs.some(
                   (o) =>
                     o.documentId === doc.id &&

@@ -25,6 +25,7 @@ import { paperCategories } from "./model";
 import { usePaperUI } from "./state";
 import { useReaderStore } from "../store";
 import { ZoteroImportDialog } from "./ZoteroImportDialog";
+import { isAndroidHost } from "../android-host";
 import { t } from "../i18n";
 
 export function ImportPaperDialog({
@@ -205,6 +206,8 @@ export function ImportPaperDialog({
             {t("去工作台用 Agent 搜索")}
           </Button>
         </section>
+        {!isAndroidHost() && (
+          <>
         <Separator />
         <section className="grid gap-2">
           <h3 className="text-xs font-medium text-muted-foreground">
@@ -227,6 +230,8 @@ export function ImportPaperDialog({
             </Button>
           </div>
         </section>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

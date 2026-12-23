@@ -1,4 +1,4 @@
-/* Android WebView: keep the desktop layout usable on a phone-sized screen. */
+/* Android WebView and phone-sized touch layout. Desktop stays unchanged. */
 html.android-host,
 html[data-platform="android"] {
   --android-safe-top: env(safe-area-inset-top, 0px);
@@ -23,26 +23,295 @@ html[data-platform="android"] .document-tabs-scroll {
   -webkit-app-region: no-drag;
 }
 
-@media (max-width: 720px) {
-  html.android-host .library-sidebar,
-  html.android-host .library-sidebar-resizer,
-  html[data-platform="android"] .library-sidebar,
-  html[data-platform="android"] .library-sidebar-resizer {
-    display: none;
-  }
+html.mobile-reader,
+html.android-host,
+html[data-platform="android"] {
+  --mobile-safe-top: env(safe-area-inset-top, 0px);
+  --mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --reading-margin: 16px;
+}
 
-  html.android-host .neoread-sidebar,
-  html[data-platform="android"] .neoread-sidebar {
-    min-width: 0;
-  }
+html.mobile-reader .library-sidebar,
+html.mobile-reader .library-sidebar-resizer,
+html.android-host .library-sidebar,
+html.android-host .library-sidebar-resizer,
+html[data-platform="android"] .library-sidebar,
+html[data-platform="android"] .library-sidebar-resizer {
+  display: none;
+}
 
-  html.android-host .neoread-panels,
-  html[data-platform="android"] .neoread-panels {
-    padding-inline: 4px;
-  }
+html.mobile-reader .library-content {
+  padding: 20px 16px 28px;
+}
 
-  html.android-host .toolbar-actions,
-  html[data-platform="android"] .toolbar-actions {
-    gap: 0;
+html.mobile-reader .library-topbar {
+  padding: 0 12px;
+  gap: 8px;
+}
+
+html.mobile-reader .search-field {
+  width: min(180px, 42vw);
+}
+
+html.mobile-reader .book-grid {
+  gap: 18px 12px;
+}
+
+html.mobile-reader .book-card-more,
+html.mobile-reader .paper-card-more {
+  display: inline-flex;
+}
+
+html.mobile-reader .paper-row-more,
+html.mobile-reader .note-card-actions,
+html.mobile-reader .chat-message-actions,
+html.mobile-reader .api-model-actions,
+html.mobile-reader .paper-chip > [data-slot="button"]:last-child,
+html.mobile-reader .navigation-toggle.navigation-toggle,
+html.mobile-reader .paper-nav-twisty.paper-nav-twisty,
+html.mobile-reader .document-tab-close {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+html.mobile-reader .navigation-row:has(> .navigation-toggle) .navigation-page,
+html.mobile-reader .paper-nav-node:has(> .paper-nav-twisty) .nav-count {
+  opacity: 1;
+  transform: none;
+}
+
+html.mobile-reader .note-card-actions {
+  position: static;
+  margin: 0 0 8px auto;
+  width: fit-content;
+}
+
+html.mobile-reader .workspace {
+  position: relative;
+}
+
+html.mobile-reader .neoread-toolbar {
+  height: 48px;
+  padding: 4px 8px;
+  gap: 6px;
+}
+
+html.mobile-reader .neoread-toolbar .toolbar-actions > :not(.reader-mobile-keep) {
+  display: none;
+}
+
+html.mobile-reader .neoread-title {
+  max-width: min(46vw, 220px);
+}
+
+html.mobile-reader .neoread-title-group > svg,
+html.mobile-reader .neoread-title-group [data-slot="badge"],
+html.mobile-reader .neoread-toolbar .toolbar-divider {
+  display: none;
+}
+
+html.mobile-reader .neoread-toolbar [data-slot="button"],
+html.mobile-reader .reader-mobile-bar [data-slot="button"],
+html.mobile-reader .reader-mobile-bar button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+html.mobile-reader .neoread-panels {
+  padding-inline: 0;
+  position: relative;
+}
+
+html.mobile-reader .neoread-panels > [data-slot="resizable-handle"] {
+  display: none !important;
+}
+
+html.mobile-reader .neoread-panels > [data-slot="resizable-panel"]:has(.reading-pane) {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+html.mobile-reader
+  .neoread-panels
+  > [data-slot="resizable-panel"]:has(.neoread-sidebar),
+html.mobile-reader
+  .neoread-panels
+  > [data-slot="resizable-panel"]:has(.assistant-sidebar) {
+  position: fixed !important;
+  z-index: 45;
+  top: var(--mobile-safe-top);
+  bottom: calc(56px + var(--mobile-safe-bottom));
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: none !important;
+  overflow: hidden;
+  background: var(--background);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+html.mobile-reader
+  .neoread-panels
+  > [data-slot="resizable-panel"]:has(.neoread-sidebar) {
+  left: 0;
+}
+
+html.mobile-reader
+  .neoread-panels
+  > [data-slot="resizable-panel"]:has(.assistant-sidebar) {
+  right: 0;
+}
+
+html.mobile-reader
+  .neoread-panels
+  > [data-slot="resizable-panel"]:has([data-open="false"]) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html.mobile-reader .neoread-sidebar,
+html.mobile-reader .assistant-sidebar {
+  min-width: 0;
+  width: 100%;
+}
+
+html.mobile-reader .mobile-reader-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: 0;
+  padding: 0;
+  background: rgb(0 0 0 / 35%);
+}
+
+html.mobile-reader .mobile-drawer-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+}
+
+html.mobile-reader .reader-mobile-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 56px;
+  padding: 4px 6px calc(4px + var(--mobile-safe-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--background);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+html.mobile-reader .pdf-page-navigation {
+  display: none;
+}
+
+html.mobile-reader .reading-pane {
+  min-width: 0;
+}
+
+html.mobile-reader .epub-web-chapter,
+html.mobile-reader .epub-web-chapter img,
+html.mobile-reader .epub-web-chapter svg,
+html.mobile-reader .epub-web-chapter video {
+  max-width: 100%;
+}
+
+html.mobile-reader .epub-web-chapter pre,
+html.mobile-reader .epub-web-chapter table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+html.mobile-reader .selection-bar {
+  max-width: calc(100vw - 24px);
+  flex-wrap: wrap;
+  white-space: normal;
+  border-radius: 16px;
+}
+
+html.mobile-reader .selection-bar [data-slot="button"] {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+html.mobile-reader .annotation-tool-dock .annotation-tool {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+}
+
+html.mobile-reader .settings-dialog {
+  --settings-dialog-max: 100dvh;
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  padding: calc(12px + var(--mobile-safe-top)) 16px
+    calc(16px + var(--mobile-safe-bottom));
+  transform: none;
+  --tw-translate-x: 0;
+  --tw-translate-y: 0;
+}
+
+html.mobile-reader .settings-nav.settings-nav {
+  height: auto;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+html.mobile-reader [data-slot="dialog-content"] {
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+}
+
+html.mobile-reader [data-slot="popover-content"] {
+  max-width: calc(100vw - 16px);
+}
+
+html.mobile-reader .reader-appearance-sheet {
+  width: min(100vw - 16px, 24rem);
+}
+
+@media (hover: none) {
+  .book-card-more,
+  .paper-card-more {
+    display: inline-flex;
   }
+  .note-card-actions,
+  .paper-row-more,
+  .chat-message-actions,
+  .api-model-actions,
+  .paper-chip > [data-slot="button"]:last-child,
+  .navigation-toggle.navigation-toggle,
+  .paper-nav-twisty.paper-nav-twisty {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+
+.book-card-more,
+.paper-card-more {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+}
+
+.book-cover-frame,
+.paper-cover-frame {
+  position: relative;
+}
+
+.reader-mobile-bar {
+  display: none;
 }

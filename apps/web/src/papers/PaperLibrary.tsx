@@ -1873,6 +1873,9 @@ function PaperRow({
                 </div>
               )}
             </div>
+            <span data-row-action className="paper-card-more">
+              {more}
+            </span>
             <div className="paper-card-titles">
               {title}
               {translationLine}
