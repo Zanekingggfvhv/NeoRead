@@ -141,6 +141,13 @@ func (s *Server) runLayoutOnce(ctx context.Context, runID string, d Document, wo
 	worker := os.Getenv("NEOREAD_PROCESSOR")
 	node := os.Getenv("NEOREAD_NODE")
 	if worker == "" || node == "" {
+		if pdfTextFallbackEnabled() {
+			lastStage = "text_fallback"
+			if err := s.writePDFTextFallback(ctx, d, work, from, to, p); err != nil {
+				return 0, false, err
+			}
+			return 0, false, nil
+		}
 		return 0, false, generationError(ErrorLocalParse, "本地解析程序未启动，请重新构建并打开 NeoRead")
 	}
 	if err := os.RemoveAll(work); err != nil {

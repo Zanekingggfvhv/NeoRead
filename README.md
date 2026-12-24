@@ -81,6 +81,8 @@ pnpm desktop
 
 `pnpm desktop` 会完成构建并启动桌面窗口（本地服务仅监听本机回环随机端口，随窗口关闭而退出；若安装依赖时 Electron 二进制未成功下载，可运行 `node apps/desktop/node_modules/electron/install.js` 后重试）。首次执行构建或开发命令时，会自动下载约 67 MB 的本地版面识别模型与当前平台的 PDF 渲染组件；离线环境可通过 `NEOREAD_BUILD_LAYOUT_MODEL` 与 `NEOREAD_BUILD_PDFIUM` 指定本地文件路径。
 
+Android 客户端的构建、安装和已知限制见 [ANDROID.md](ANDROID.md)。
+
 日常开发与检查常用命令：
 
 ```sh
@@ -95,6 +97,7 @@ pnpm build         # 构建桌面端、服务端、网页端与浏览器插件
 ```text
 apps/
 ├── desktop/       # Electron 桌面窗口与生命周期
+├── android/       # Android 客户端（WebView + 内嵌本地服务）
 ├── web/           # React 阅读界面与书库 / 文库视图
 ├── server/        # Go 本地服务与 neoread 命令行工具
 ├── processor/     # 本地 PDF 渲染、版面识别与文字识别

@@ -15,6 +15,7 @@ import {
   sidebarLayout,
   updateReaderLayout,
 } from "./neoread-layout";
+import { useMobileReader } from "./mobile-reader";
 import { SelectionTranslation } from "./SelectionTranslation";
 import { SearchResultText } from "./SearchResultText";
 import { LinkPreviewPanel } from "./LinkPreviewPanel";
@@ -58,6 +59,8 @@ import {
   Sun,
   Moon,
   CircleHelp,
+  Minus,
+  Plus,
 } from "lucide-react";
 import { api, blockImageURL, RequestError } from "@neoread/api";
 import {
@@ -364,17 +367,39 @@ export function Workspace({
     },
   );
   const layout = readerLayout(theme.readerLayout);
-  const left = layout.navigationOpen;
-  const right = layout.assistantOpen;
+  const mobile = useMobileReader();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileAssistOpen, setMobileAssistOpen] = useState(false);
+  useEffect(() => {
+    if (!mobile) return;
+    setMobileNavOpen(false);
+    setMobileAssistOpen(false);
+  }, [doc.id, mobile]);
+  const left = mobile ? mobileNavOpen : layout.navigationOpen;
+  const right = mobile ? mobileAssistOpen : layout.assistantOpen;
   const setLeft = (navigationOpen: boolean) => {
     adapter?.cancelBlockFocus?.();
+    if (mobile) {
+      setMobileNavOpen(navigationOpen);
+      if (navigationOpen) setMobileAssistOpen(false);
+      return;
+    }
     updateReaderLayout({ navigationOpen });
   };
   const setRight = (assistantOpen: boolean) => {
     adapter?.cancelBlockFocus?.();
+    if (mobile) {
+      setMobileAssistOpen(assistantOpen);
+      if (assistantOpen) setMobileNavOpen(false);
+      return;
+    }
     updateReaderLayout({ assistantOpen });
   };
-  const initialLayout = useRef(sidebarLayout(layout));
+  const initialLayout = useRef(
+    mobile
+      ? { navigation: 0, reading: 100, assistant: 0 }
+      : sidebarLayout(layout),
+  );
   const leftPanel = usePanelRef();
   const rightPanel = usePanelRef();
   const panelGroup = useRef<HTMLDivElement>(null);
@@ -1676,7 +1701,7 @@ export function Workspace({
       6,
     ),
   };
-  const pageNavigation = (
+  const pageNavigation = () => (
     <div className="page-navigation">
       <IconButton
         label={t("上一页")}
@@ -1808,7 +1833,7 @@ export function Workspace({
         >
           <Type />
         </PopoverTrigger>
-        <PopoverContent className="w-80">
+        <PopoverContent className="reader-appearance-sheet w-80">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-medium">{t("阅读外观")}</h3>
             <div ref={setSourceAutoCenterToolbar} />
@@ -2093,7 +2118,10 @@ export function Workspace({
     </>
   );
   return (
-    <div className="workspace">
+    <div
+      className="workspace"
+      data-mobile-overlay={mobile && (left || right) ? "" : undefined}
+    >
       {tabsShown ? (
         <>
           {/* Background readers keep their controls mounted but out of layout,
@@ -2167,6 +2195,7 @@ export function Workspace({
         elementRef={panelGroup}
         defaultLayout={initialLayout.current}
         onLayoutChanged={(sizes, { isUserInteraction }) => {
+          if (mobile) return;
           if (isUserInteraction) {
             updateReaderLayout({
               navigationOpen: sizes.navigation > 0,
@@ -2196,10 +2225,22 @@ export function Workspace({
           collapsedSize={0}
           style={{ overflow: "hidden" }}
           defaultSize="15%"
-          minSize="180px"
+          minSize={mobile ? "0px" : "180px"}
           maxSize="30%"
         >
           <aside className="neoread-sidebar" data-open={left} inert={!left}>
+            {mobile && (
+              <Button
+                className="mobile-drawer-close"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={t("关闭面板")}
+                data-mobile-overlay-close
+                onClick={() => setLeft(false)}
+              >
+                <X />
+              </Button>
+            )}
             <Tabs
               value={leftTab}
               onValueChange={(value) => setLeftTab(String(value))}
@@ -2339,7 +2380,7 @@ export function Workspace({
                   processing={processing}
                   toolbarHost={readingToolbar}
                   autoCenterHost={sourceAutoCenterToolbar}
-                  pageNavigation={pageNavigation}
+                  pageNavigation={pageNavigation()}
                   searchResults={results}
                   searchQuery={searchedQuery}
                   onReady={(engine, items) => {
@@ -2496,7 +2537,7 @@ export function Workspace({
           collapsedSize={0}
           style={{ overflow: "hidden" }}
           defaultSize="25%"
-          minSize="250px"
+          minSize={mobile ? "0px" : "250px"}
           maxSize="45%"
         >
           <aside
@@ -2505,6 +2546,18 @@ export function Workspace({
             data-open={right}
             inert={!right}
           >
+            {mobile && (
+              <Button
+                className="mobile-drawer-close"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={t("关闭面板")}
+                data-mobile-overlay-close
+                onClick={() => setRight(false)}
+              >
+                <X />
+              </Button>
+            )}
             <Tabs
               value={rightTab}
               onValueChange={(value) => setRightTab(String(value))}
@@ -2570,6 +2623,103 @@ export function Workspace({
           </aside>
         </ResizablePanel>
       </ResizablePanelGroup>
+      {mobile && (left || right) && (
+        <button
+          type="button"
+          className="mobile-reader-backdrop"
+          aria-label={t("关闭面板")}
+          data-mobile-overlay-close
+          onClick={() => {
+            setLeft(false);
+            setRight(false);
+          }}
+        />
+      )}
+      {mobile && (
+        <nav className="reader-mobile-bar" aria-label={t("阅读工具")}>
+          <IconButton label={t("返回书库")} onClick={back}>
+            <ArrowLeft />
+          </IconButton>
+          <IconButton
+            label={t("目录与搜索")}
+            active={left}
+            expanded={left}
+            onClick={() => setLeft(!left)}
+          >
+            <PanelLeft />
+          </IconButton>
+          {pageNavigation()}
+          {doc.type === "pdf" && (
+            <>
+              <IconButton
+                label={t("缩小")}
+                onClick={() => {
+                  const current =
+                    typeof theme.zoom === "number" ? theme.zoom : 1;
+                  setTheme({ zoom: Math.max(0.5, current - 0.15) });
+                }}
+              >
+                <Minus />
+              </IconButton>
+              <IconButton
+                label={t("放大")}
+                onClick={() => {
+                  const current =
+                    typeof theme.zoom === "number" ? theme.zoom : 1;
+                  setTheme({ zoom: Math.min(3, current + 0.15) });
+                }}
+              >
+                <Plus />
+              </IconButton>
+              <Button
+                size="sm"
+                variant={theme.zoom === "width" ? "secondary" : "ghost"}
+                onClick={() => setTheme({ zoom: "width" })}
+              >
+                {t("适宽")}
+              </Button>
+            </>
+          )}
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={t("阅读外观")}
+                />
+              }
+            >
+              <Type />
+            </PopoverTrigger>
+            <PopoverContent className="reader-appearance-sheet w-80">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">{t("阅读外观")}</h3>
+              </div>
+              <div className="space-y-4">
+                <AppearancePicker theme={theme} setTheme={setTheme} />
+                <ReadingTextControls
+                  theme={theme}
+                  setTheme={setTheme}
+                  docType={doc.type}
+                  readingMode={readingMode}
+                />
+              </div>
+            </PopoverContent>
+          </Popover>
+          <IconButton
+            label={t("Agent 与批注")}
+            active={right}
+            expanded={right}
+            onClick={() => setRight(!right)}
+          >
+            <Sparkles />
+          </IconButton>
+          <IconButton label={t("设置")} onClick={onSettings}>
+            <Settings2 />
+          </IconButton>
+        </nav>
+      )}
 
       <SelectionTranslation
         key={`selection-${doc.id}`}

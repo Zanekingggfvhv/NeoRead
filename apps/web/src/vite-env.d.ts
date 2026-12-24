@@ -105,4 +105,11 @@ interface Window {
     setDocumentTabActive?: (active: boolean) => Promise<void>;
     onLibraryChanged: (callback: () => void) => () => void;
   };
+  neoreadAndroid?: {
+    platform: "android";
+    openExternal?: (url: string) => void;
+    setAppearance?: (appearance: "light" | "dark") => void;
+    writeClipboardText?: (text: string) => void;
+  };
+  __neoreadHandleBack?: () => boolean;
 }

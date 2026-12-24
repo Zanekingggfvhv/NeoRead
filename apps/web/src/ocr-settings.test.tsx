@@ -47,6 +47,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  delete window.neoreadAndroid;
 });
 
 it("asks Windows users to download the model, without an engine choice", async () => {
@@ -77,4 +78,29 @@ it("offers a retry after a failed download", async () => {
   await render(status({ modelState: "failed" }));
   expect(host.textContent).toContain("下载失败");
   expect(button("重试")).toBeDefined();
+});
+
+it("shows the built-in offline OCR engine on Android", async () => {
+  window.neoreadAndroid = { platform: "android" };
+  try {
+    await render(
+      status({
+        systemAvailable: true,
+        engine: "system",
+        modelState: "ready",
+        totalBytes: 0,
+      }),
+    );
+    expect(host.textContent).toContain("本机离线文字识别");
+    expect(host.textContent).toContain("无需下载桌面 PaddleOCR 模型");
+    expect(host.textContent).not.toContain("Android 暂不支持");
+    expect(
+      [...host.querySelectorAll("button")].some((b) =>
+        b.textContent?.includes("下载"),
+      ),
+    ).toBe(false);
+    expect(updateOCR).not.toHaveBeenCalled();
+  } finally {
+    delete window.neoreadAndroid;
+  }
 });

@@ -66,6 +66,7 @@ export function applyDocumentTheme(theme: ThemePalette) {
     root.style.removeProperty("--brand");
     root.style.removeProperty("--primary-foreground");
   }
+  window.neoreadAndroid?.setAppearance?.(dark ? "dark" : "light");
 }
 
 /** Run before mounting React so its first effect uses the native window's theme. */

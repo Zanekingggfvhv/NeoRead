@@ -81,6 +81,8 @@ pnpm desktop
 
 `pnpm desktop` builds the app and opens the desktop window (the local service listens only on a random loopback port and exits when the window closes; if the Electron binary failed to download during install, run `node apps/desktop/node_modules/electron/install.js` and try again). The first build or dev command automatically downloads a ~67 MB local layout model and the PDF rendering component for your platform; for offline builds, point `NEOREAD_BUILD_LAYOUT_MODEL` and `NEOREAD_BUILD_PDFIUM` to local copies.
 
+See [ANDROID.md](ANDROID.md) for the Android client build, install steps, and known limitations.
+
 Common commands for development and checks:
 
 ```sh
@@ -95,6 +97,7 @@ Repository layout:
 ```text
 apps/
 ├── desktop/       # Electron desktop window and lifecycle
+├── android/       # Android client (WebView + embedded local service)
 ├── web/           # React reading UI and Books / Articles views
 ├── server/        # Go local service and neoread CLI
 ├── processor/     # Local PDF rendering, layout analysis, and OCR

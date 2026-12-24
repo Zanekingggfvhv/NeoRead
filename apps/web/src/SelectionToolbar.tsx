@@ -13,19 +13,30 @@ export function toolbarPosition(
   pane: { left: number; top: number; right: number; bottom: number },
   size: { width: number; height: number },
 ) {
-  const gap = 10;
+  const mobile = document.documentElement.classList.contains("mobile-reader");
+  const gap = mobile ? 28 : 10;
+  const inset = mobile ? 12 : 8;
+  const view = window.visualViewport;
+  const viewLeft = view ? view.offsetLeft : 0;
+  const viewTop = view ? view.offsetTop : 0;
+  const viewRight = view ? view.offsetLeft + view.width : window.innerWidth;
+  const viewBottom = view ? view.offsetTop + view.height : window.innerHeight;
+  const leftBound = Math.max(pane.left, viewLeft);
+  const rightBound = Math.min(pane.right, viewRight);
+  const topBound = Math.max(pane.top, viewTop);
+  const bottomBound = Math.min(pane.bottom, viewBottom);
   const left = Math.max(
-    pane.left + 8,
-    Math.min(anchor.x - size.width / 2, pane.right - size.width - 8),
+    leftBound + inset,
+    Math.min(anchor.x - size.width / 2, rightBound - size.width - inset),
   );
   const below = anchor.bottom + gap;
   const top = Math.max(
-    pane.top + 8,
+    topBound + inset,
     Math.min(
-      below + size.height <= pane.bottom - 8
+      below + size.height <= bottomBound - inset
         ? below
         : anchor.top - gap - size.height,
-      pane.bottom - size.height - 8,
+      bottomBound - size.height - inset,
     ),
   );
   return { left: left - pane.left, top: top - pane.top };

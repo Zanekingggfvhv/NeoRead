@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NeoRead</string>
+    <string name="starting">正在启动本地书库…</string>
+    <string name="start_failed">无法启动 NeoRead 本地服务</string>
+    <string name="retry">重试</string>
+</resources>

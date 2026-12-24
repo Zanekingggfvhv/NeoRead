@@ -5,6 +5,17 @@ import { toast } from "sonner";
 import { create } from "zustand";
 import { reparseDocument } from "./reparse-document";
 import { useReaderStore } from "./store";
+import { isAndroidHost } from "./android-host";
+
+/** Local OCR is available on desktop, and on Android through the on-device engine. */
+export function ocrRuntimeSupported() {
+  return true;
+}
+
+/** Desktop PaddleOCR / ONNX models cannot be downloaded on Android. */
+export function paddleOCRDownloadSupported() {
+  return !isAndroidHost();
+}
 
 /** A document whose parse found scanned pages. */
 export interface ScanDocument {
@@ -49,6 +60,10 @@ export const modelSize = (status: OCRStatus) =>
   status.totalBytes > 0 ? `${megabytes(status.totalBytes)} MB` : t("约 90 MB");
 
 function scanDescription(status: OCRStatus) {
+  if (isAndroidHost())
+    return status.engine === "system"
+      ? t("当前使用本机离线文字识别。已解析的扫描页可直接选字、搜索和翻译。")
+      : t("这些页面没有可选中的文字。本机文字识别未启用，可重新打开应用后再试。");
   if (status.engine === "system")
     return status.modelState === "downloading"
       ? t("当前使用系统文字识别，PaddleOCR 模型正在下载。")
@@ -235,6 +250,13 @@ export function refreshOCR(force = false): Promise<void> {
 export type OCRUserAction = Exclude<OCRAction["action"], "dismiss">;
 
 export async function runOCRAction(action: OCRUserAction) {
+  if (
+    (action === "download" || action === "use-paddle") &&
+    !paddleOCRDownloadSupported()
+  ) {
+    toast.error(t("本地 PaddleOCR 仅桌面版可用，Android 使用内置离线文字识别。"));
+    return;
+  }
   try {
     const previous = useOCRStore.getState().status;
     apply(await api.updateOCR({ action }));
