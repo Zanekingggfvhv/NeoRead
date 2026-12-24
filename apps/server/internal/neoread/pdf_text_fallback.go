@@ -43,6 +43,7 @@ func (s *Server) writePDFTextFallback(ctx context.Context, d Document, work stri
 	if err != nil {
 		return generationError(ErrorLocalParse, "无法读取 PDF 文字层")
 	}
+	s.applyAndroidOCR(ctx, d, &manifest)
 	body, err := json.Marshal(manifest)
 	if err != nil {
 		return err
@@ -57,7 +58,11 @@ func (s *Server) writePDFTextFallback(ctx context.Context, d Document, work stri
 		} else {
 			p.PagesDone = manifest.Pages
 		}
-		p.Warning = pdfTextFallbackWarning
+		if androidOCRConfigured() && len(manifest.Warnings) > 0 {
+			p.Warning = manifest.Warnings[0]
+		} else {
+			p.Warning = pdfTextFallbackWarning
+		}
 		_ = s.Store.saveProcessing(*p)
 	}
 	s.diagnosticEvent(slog.LevelInfo, "pdf.parse.text_fallback", "documentId", d.ID, "pages", manifest.Pages, "fromPage", from, "toPage", to, "blocks", len(manifest.Blocks))

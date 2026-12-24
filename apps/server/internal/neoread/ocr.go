@@ -11,16 +11,16 @@ import (
 	"strings"
 )
 
-// ocrRuntimeSupported reports whether this process can install and run the
-// desktop PaddleOCR / ONNX models. Android ships without the Node processor,
-// so downloading those models would only waste storage.
+// ocrRuntimeSupported reports whether this process can run a local OCR engine.
+// Desktop uses PaddleOCR / system OCR. Android uses the on-device ML Kit bridge
+// when it is configured, and stays off when the bridge is disabled for rollback.
 func ocrRuntimeSupported() bool {
-	if runtime.GOOS == "android" {
-		return false
-	}
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("NEOREAD_OCR"))) {
 	case "0", "false", "off", "no":
 		return false
+	}
+	if runningOnAndroid() {
+		return androidOCRConfigured()
 	}
 	return true
 }
@@ -40,6 +40,9 @@ type ocrStatus struct {
 }
 
 func systemOCRAvailable() bool {
+	if androidOCRConfigured() {
+		return true
+	}
 	worker := os.Getenv("NEOREAD_PROCESSOR")
 	if runtime.GOOS != "darwin" || worker == "" {
 		return false
@@ -49,6 +52,12 @@ func systemOCRAvailable() bool {
 }
 
 func resolveOCREngine(platform, preferred string, system, modelReady bool) string {
+	if platform == "android" {
+		if system {
+			return "system"
+		}
+		return "none"
+	}
 	if platform == "darwin" {
 		if preferred == "paddle" && modelReady {
 			return "paddle"
@@ -77,7 +86,11 @@ func (s *Server) workerOCREnv() (engine, modelDir string) {
 		s.diagnosticEvent(slog.LevelWarn, "ocr.preference.read_failed", "errorCode", "store")
 	}
 	dir := s.ocrModelDir()
-	engine = resolveOCREngine(runtime.GOOS, preferred, systemOCRAvailable(), ocrModelReady(dir))
+	platform := runtime.GOOS
+	if runningOnAndroid() {
+		platform = "android"
+	}
+	engine = resolveOCREngine(platform, preferred, systemOCRAvailable(), ocrModelReady(dir))
 	if engine == "paddle" {
 		modelDir = dir
 	}
@@ -88,6 +101,9 @@ func (s *Server) workerOCREnv() (engine, modelDir string) {
 func (s *Server) readOCRStatus(dir string) (ocrStatus, error) {
 	status := ocrStatus{SystemAvailable: systemOCRAvailable(), ModelState: "missing", TotalBytes: ocrModelTotal(), Notices: []ocrNotice{}}
 	switch {
+	case runningOnAndroid() && status.SystemAvailable:
+		status.ModelState = "ready"
+		status.TotalBytes = 0
 	case s.ocrDownload.done != nil:
 		status.ModelState = "downloading"
 		status.DownloadedBytes = min(status.TotalBytes, s.ocrDownload.bytes.Load())
@@ -101,7 +117,11 @@ func (s *Server) readOCRStatus(dir string) (ocrStatus, error) {
 	if err != nil {
 		return status, err
 	}
-	status.Engine = resolveOCREngine(runtime.GOOS, preferred, status.SystemAvailable, status.ModelState == "ready")
+	platform := runtime.GOOS
+	if runningOnAndroid() {
+		platform = "android"
+	}
+	status.Engine = resolveOCREngine(platform, preferred, status.SystemAvailable, status.ModelState == "ready")
 	if status.ModelState == "ready" {
 		return status, nil
 	}
@@ -159,7 +179,7 @@ func (s *Server) applyOCRAction(action, documentID, requestID string) (ocrStatus
 	var err error
 	switch action {
 	case "download":
-		if !ocrRuntimeSupported() {
+		if !paddleOCRModelsSupported() {
 			s.diagnosticEvent(slog.LevelInfo, "ocr.download.rejected", "requestId", requestID, "reason", "unsupported_platform")
 			return ocrStatus{}, 409, "当前设备不支持下载本地 PaddleOCR 模型"
 		}
@@ -171,7 +191,7 @@ func (s *Server) applyOCRAction(action, documentID, requestID string) (ocrStatus
 		}
 	case "use-system", "use-paddle":
 		engine := action[4:]
-		if engine == "paddle" && !ocrRuntimeSupported() {
+		if engine == "paddle" && !paddleOCRModelsSupported() {
 			s.diagnosticEvent(slog.LevelInfo, "ocr.engine.rejected", "requestId", requestID, "reason", "unsupported_platform")
 			return ocrStatus{}, 409, "当前设备不支持本地 PaddleOCR"
 		}
