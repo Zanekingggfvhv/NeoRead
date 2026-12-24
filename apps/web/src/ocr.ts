@@ -7,8 +7,13 @@ import { reparseDocument } from "./reparse-document";
 import { useReaderStore } from "./store";
 import { isAndroidHost } from "./android-host";
 
-/** Desktop PaddleOCR models cannot run without the Node processor. */
+/** Local OCR is available on desktop, and on Android through the on-device engine. */
 export function ocrRuntimeSupported() {
+  return true;
+}
+
+/** Desktop PaddleOCR / ONNX models cannot be downloaded on Android. */
+export function paddleOCRDownloadSupported() {
   return !isAndroidHost();
 }
 
@@ -55,10 +60,10 @@ export const modelSize = (status: OCRStatus) =>
   status.totalBytes > 0 ? `${megabytes(status.totalBytes)} MB` : t("约 90 MB");
 
 function scanDescription(status: OCRStatus) {
-  if (!ocrRuntimeSupported())
-    return t(
-      "这些页面没有可选中的文字。Android 暂不支持本地 PaddleOCR，可阅读带文字层的 PDF，或配置 AI API。",
-    );
+  if (isAndroidHost())
+    return status.engine === "system"
+      ? t("当前使用本机离线文字识别。已解析的扫描页可直接选字、搜索和翻译。")
+      : t("这些页面没有可选中的文字。本机文字识别未启用，可重新打开应用后再试。");
   if (status.engine === "system")
     return status.modelState === "downloading"
       ? t("当前使用系统文字识别，PaddleOCR 模型正在下载。")
@@ -245,10 +250,11 @@ export function refreshOCR(force = false): Promise<void> {
 export type OCRUserAction = Exclude<OCRAction["action"], "dismiss">;
 
 export async function runOCRAction(action: OCRUserAction) {
-  if (!ocrRuntimeSupported()) {
-    toast.error(
-      t("本地 PaddleOCR 仅桌面版可用，Android 暂不支持下载或启用该模型。"),
-    );
+  if (
+    (action === "download" || action === "use-paddle") &&
+    !paddleOCRDownloadSupported()
+  ) {
+    toast.error(t("本地 PaddleOCR 仅桌面版可用，Android 使用内置离线文字识别。"));
     return;
   }
   try {

@@ -8,11 +8,13 @@ import {
   megabytes,
   modelSize,
   ocrRuntimeSupported,
+  paddleOCRDownloadSupported,
   refreshOCR,
   runOCRAction,
   useOCRStore,
   type OCRUserAction,
 } from "./ocr";
+import { isAndroidHost } from "./android-host";
 
 /** The OCR section of the reading settings; notifications deep-link here. */
 export function OCRSettings({ open }: { open: boolean }) {
@@ -32,7 +34,8 @@ export function OCRSettings({ open }: { open: boolean }) {
     status && status.totalBytes > 0
       ? Math.min(100, (status.downloadedBytes / status.totalBytes) * 100)
       : null;
-  if (!ocrRuntimeSupported()) {
+  if (isAndroidHost()) {
+    const enabled = status?.systemAvailable && status.engine === "system";
     return (
       <section
         id="settings-ocr"
@@ -49,12 +52,49 @@ export function OCRSettings({ open }: { open: boolean }) {
             className="text-xs leading-5 text-muted-foreground"
           >
             {t(
-              "本地 PaddleOCR / ONNX 模型仅桌面版可用，Android 暂不支持。请阅读带文字层的 PDF，或在设置中配置 AI API 进行翻译和提问。",
+              "Android 使用应用内置的离线文字识别引擎处理扫描页，模型和识别都在本机完成，无需下载桌面 PaddleOCR 模型。",
             )}
           </p>
         </div>
+        {!status ? (
+          <p className="text-xs text-muted-foreground" role="status">
+            {error
+              ? t("文字识别状态暂时不可用：{{error}}", { error })
+              : t("正在读取…")}
+          </p>
+        ) : (
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <div className="min-w-0">
+              <span>{t("本机离线文字识别")}</span>
+              <span className="block text-xs text-muted-foreground">
+                {enabled
+                  ? t("已内置，正在使用。扫描页会在解析时自动识别。")
+                  : t("当前未启用。可重新打开应用，或在文档菜单里重新识别。")}
+              </span>
+            </div>
+            {enabled ? (
+              <CircleCheck
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                disabled={busy}
+                onClick={() => void run("use-system")}
+              >
+                {t("启用")}
+              </Button>
+            )}
+          </div>
+        )}
       </section>
     );
+  }
+  if (!ocrRuntimeSupported() || !paddleOCRDownloadSupported()) {
+    return null;
   }
   return (
     <section

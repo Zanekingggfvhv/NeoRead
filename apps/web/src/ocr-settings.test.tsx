@@ -80,12 +80,20 @@ it("offers a retry after a failed download", async () => {
   expect(button("重试")).toBeDefined();
 });
 
-it("hides the desktop PaddleOCR download on Android", async () => {
+it("shows the built-in offline OCR engine on Android", async () => {
   window.neoreadAndroid = { platform: "android" };
   try {
-    await render(status());
-    expect(host.textContent).toContain("Android 暂不支持");
-    expect(host.textContent).toContain("带文字层的 PDF");
+    await render(
+      status({
+        systemAvailable: true,
+        engine: "system",
+        modelState: "ready",
+        totalBytes: 0,
+      }),
+    );
+    expect(host.textContent).toContain("本机离线文字识别");
+    expect(host.textContent).toContain("无需下载桌面 PaddleOCR 模型");
+    expect(host.textContent).not.toContain("Android 暂不支持");
     expect(
       [...host.querySelectorAll("button")].some((b) =>
         b.textContent?.includes("下载"),
