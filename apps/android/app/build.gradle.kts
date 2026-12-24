@@ -63,4 +63,6 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.webkit:webkit:1.12.1")
+    // Bundled Chinese + Latin models; no Play Services download at runtime.
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
 }

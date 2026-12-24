@@ -50,8 +50,25 @@ object NeoReadServer {
         env["HOME"] = appContext.filesDir.absolutePath
         env["TMPDIR"] = appContext.cacheDir.absolutePath
         env["NEOREAD_PDF_TEXT_FALLBACK"] = "1"
-        env["NEOREAD_OCR"] = "0"
+        env["NEOREAD_PLATFORM"] = "android"
         env["NEOREAD_DOCUMENTS_DIRECTORY"] = appContext.filesDir.absolutePath
+        val ocr = try {
+            AndroidOCRBridge.start()
+        } catch (error: Exception) {
+            Log.w(TAG, "ocr bridge failed to start: ${error.javaClass.simpleName}")
+            null
+        }
+        if (ocr != null) {
+            env["NEOREAD_OCR"] = "1"
+            env["NEOREAD_ANDROID_OCR"] = "1"
+            env["NEOREAD_ANDROID_OCR_URL"] = ocr.url
+            env["NEOREAD_ANDROID_OCR_TOKEN"] = ocr.token
+        } else {
+            env["NEOREAD_OCR"] = "0"
+            env["NEOREAD_ANDROID_OCR"] = "0"
+            env.remove("NEOREAD_ANDROID_OCR_URL")
+            env.remove("NEOREAD_ANDROID_OCR_TOKEN")
+        }
         env.remove("NEOREAD_NODE")
         env.remove("NEOREAD_PROCESSOR")
         env.remove("NEOREAD_AGENT")
@@ -84,8 +101,10 @@ object NeoReadServer {
 
     @Synchronized
     fun stop() {
-        val process = processRef.getAndSet(null) ?: return
+        val process = processRef.getAndSet(null)
         endpointRef.set(null)
+        AndroidOCRBridge.stop()
+        if (process == null) return
         try {
             process.outputStream.close()
         } catch (_: Exception) {

@@ -6,5 +6,6 @@ class NeoReadApp : Application() {
     override fun onCreate() {
         super.onCreate()
         NeoReadServer.init(this)
+        AndroidOCRBridge.init(this)
     }
 }
